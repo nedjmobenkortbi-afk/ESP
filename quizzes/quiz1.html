@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel Vocabulary Task</title>
+    <style>
+        :root {
+            --bg-texture: #dec396; 
+            --paper-light: #f3e5c5;
+            --ink-blue: #1a3a5a;
+            --border-brown: #a68b65;
+            --success-green: #2ecc71;
+            --error-red: #e74c3c;
+        }
+
+        body {
+            background-color: var(--bg-texture);
+            background-image: radial-gradient(circle, #e6cfab 0%, #dec396 100%);
+            font-family: "Times New Roman", Times, serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 10px; /* Reduced padding for mobile */
+            margin: 0;
+            color: var(--ink-blue);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .task-title {
+            font-size: 1.2rem; /* Adjusted for mobile */
+            font-weight: bold;
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--ink-blue);
+            display: inline-block;
+            padding-right: 20px;
+        }
+
+        .word-bank-container {
+            background-color: var(--paper-light);
+            border: 1px solid var(--border-brown);
+            box-shadow: 3px 3px 10px rgba(0,0,0,0.1);
+            padding: 15px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .word-bank {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px 15px;
+        }
+
+        .word {
+            cursor: grab;
+            font-size: 1rem;
+            font-weight: 500;
+            padding: 4px 8px;
+            border-bottom: 1px solid #888; 
+            transition: all 0.2s;
+            user-select: none;
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+            touch-action: none; /* Helps with mobile dragging */
+        }
+
+        .word:hover {
+            background: rgba(255,255,255,0.5);
+        }
+
+        .word.dragging { opacity: 0.4; }
+
+        /* RESPONSIVE GRID SYSTEM */
+        .drop-grid {
+            display: grid;
+            /* Default: 1 column for mobile */
+            grid-template-columns: 1fr; 
+            border: 1px solid var(--ink-blue);
+            background-color: var(--paper-light);
+            gap: 0;
+        }
+
+        /* Desktop/Tablet view: 4 columns */
+        @media (min-width: 768px) {
+            .drop-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            .task-title { font-size: 1.4rem; }
+            body { padding: 40px 20px; }
+        }
+
+        .column {
+            border-bottom: 1px solid var(--ink-blue);
+            display: flex;
+            flex-direction: column;
+            min-height: 150px;
+        }
+
+        /* Remove border-bottom on desktop if using column borders instead */
+        @media (min-width: 768px) {
+            .column {
+                border-bottom: none;
+                border-right: 1px solid var(--ink-blue);
+                min-height: 250px;
+            }
+            .column:last-child { border-right: none; }
+        }
+
+        .column:last-child { border-bottom: none; }
+
+        .column-header {
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-align: center;
+            padding: 10px 5px;
+            border-bottom: 1px solid var(--ink-blue);
+            background-color: rgba(0,0,0,0.05);
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .drop-zone {
+            flex-grow: 1;
+            padding: 10px;
+            display: flex;
+            flex-wrap: wrap; /* Allow words to wrap within the zone */
+            justify-content: center;
+            gap: 8px;
+            min-height: 80px;
+        }
+
+        .drop-zone.drag-over {
+            background-color: rgba(26, 58, 90, 0.1);
+        }
+
+        .word.correct { border-bottom: 3px solid var(--success-green); color: #145a32; }
+        .word.incorrect { border-bottom: 3px solid var(--error-red); color: #7b241c; }
+
+        .controls {
+            margin-top: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        button {
+            background-color: var(--ink-blue);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 4px;
+            font-family: inherit;
+            flex: 1; /* Buttons grow on small screens */
+            max-width: 200px;
+        }
+
+        #score-display {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="task-title">Task 1 – Classify words into categories</div>
+
+    <div class="word-bank-container">
+        <div id="word-bank" class="word-bank"></div>
+    </div>
+
+    <div class="drop-grid">
+        <div class="column">
+            <div class="column-header">Transportation</div>
+            <div class="drop-zone" data-category="transport"></div>
+        </div>
+        <div class="column">
+            <div class="column-header">Accommodation</div>
+            <div class="drop-zone" data-category="accommodation"></div>
+        </div>
+        <div class="column">
+            <div class="column-header">Documentation</div>
+            <div class="drop-zone" data-category="documentation"></div>
+        </div>
+        <div class="column">
+            <div class="column-header">Assistance</div>
+            <div class="drop-zone" data-category="assistance"></div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button onclick="checkAnswers()">Check Answers</button>
+        <button onclick="resetQuiz()" style="background-color: #7f8c8d;">Reset</button>
+    </div>
+    <div id="score-display"></div>
+</div>
+
+<script>
+    /* ... (Your existing JavaScript remains the same) ... */
+    const data = [
+        { text: "Shuttle", cat: "transport" },
+        { text: "Taxi", cat: "transport" },
+        { text: "Ferry", cat: "transport" },
+        { text: "Train", cat: "transport" },
+        { text: "Rental Car", cat: "transport" },
+        { text: "Hotel", cat: "accommodation" },
+        { text: "Hostel", cat: "accommodation" },
+        { text: "Motel", cat: "accommodation" },
+        { text: "Resort", cat: "accommodation" },
+        { text: "Guesthouse", cat: "accommodation" },
+        { text: "Passport", cat: "documentation" },
+        { text: "Visa", cat: "documentation" },
+        { text: "Boarding Pass", cat: "documentation" },
+        { text: "Itinerary", cat: "documentation" },
+        { text: "Travel Insurance", cat: "documentation" },
+        { text: "Helpline", cat: "assistance" },
+        { text: "Concierge", cat: "assistance" },
+        { text: "Support Desk", cat: "assistance" }
+    ];
+
+    const bank = document.getElementById('word-bank');
+    const zones = document.querySelectorAll('.drop-zone');
+    const scoreDisplay = document.getElementById('score-display');
+
+    function init() {
+        bank.innerHTML = '';
+        scoreDisplay.textContent = '';
+        zones.forEach(z => z.innerHTML = '');
+        [...data].sort(() => Math.random() - 0.5).forEach(item => {
+            const el = document.createElement('div');
+            el.className = 'word';
+            el.textContent = item.text;
+            el.draggable = true;
+            el.dataset.answer = item.cat;
+            el.addEventListener('dragstart', () => el.classList.add('dragging'));
+            el.addEventListener('dragend', () => el.classList.remove('dragging'));
+            bank.appendChild(el);
+        });
+    }
+
+    zones.forEach(zone => {
+        zone.addEventListener('dragover', e => {
+            e.preventDefault();
+            zone.classList.add('drag-over');
+        });
+        zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+        zone.addEventListener('drop', e => {
+            e.preventDefault();
+            zone.classList.remove('drag-over');
+            const dragging = document.querySelector('.dragging');
+            if (dragging) zone.appendChild(dragging);
+        });
+    });
+
+    bank.addEventListener('dragover', e => e.preventDefault());
+    bank.addEventListener('drop', () => {
+        const dragging = document.querySelector('.dragging');
+        if (dragging) bank.appendChild(dragging);
+    });
+
+    function checkAnswers() {
+        let score = 0;
+        const placed = document.querySelectorAll('.drop-zone .word');
+        placed.forEach(word => {
+            const isCorrect = word.dataset.answer === word.parentElement.dataset.category;
+            word.classList.remove('correct', 'incorrect');
+            word.classList.add(isCorrect ? 'correct' : 'incorrect');
+            if (isCorrect) score++;
+        });
+        scoreDisplay.textContent = `Score: ${score} / ${data.length}`;
+    }
+
+    function resetQuiz() { init(); }
+    init();
+</script>
+
+</body>
+</html>
